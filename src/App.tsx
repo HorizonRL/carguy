@@ -77,6 +77,10 @@ function readHash(): View {
   return NAV.some((n) => n.id === h) ? h : 'overview';
 }
 
+/** auto-open the fill-up form once per page load (not again after closing it) */
+let autoOpened = false;
+const RESUME_AFTER_MS = 10 * 60 * 1000;
+
 export default function App() {
   const cars = useStore((s) => s.cars);
   const settings = useStore((s) => s.settings);
@@ -100,6 +104,25 @@ export default function App() {
     setView(v);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Phone: the usual reason to open CarGuy is to log a fill-up, so start right in the form —
+  // on launch, and when coming back to the app after a while in the background.
+  // Only on the overview (deep links like #/garage are respected) and once a car is set up.
+  const ready = !!car && !!settings.currency;
+  useEffect(() => {
+    if (!ready) return;
+    const isPhone = () => matchMedia('(max-width: 860px) and (pointer: coarse)').matches; // touch phone, not a narrow desktop window
+    const atHome = () => readHash() === 'overview';
+    if (!autoOpened && isPhone() && atHome()) setFillModal((m) => m ?? 'new');
+    autoOpened = true;
+    let hiddenAt = 0;
+    const vis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > RESUME_AFTER_MS && isPhone() && atHome()) setFillModal((m) => m ?? 'new');
+    };
+    document.addEventListener('visibilitychange', vis);
+    return () => document.removeEventListener('visibilitychange', vis);
+  }, [ready]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
