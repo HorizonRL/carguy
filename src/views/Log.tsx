@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CloudOff, Download, FileUp, Fuel, Pencil, Plus } from 'lucide-react';
 import { ImportModal } from '../components/ImportModal';
-import { Card, Empty, Segmented } from '../components/ui';
+import { Card, ConsUnitToggle, Empty, Segmented } from '../components/ui';
 import { useAnalysis, useSettings } from '../lib/hooks';
 import { cons, consUnit, fmtDate, money, num } from '../lib/format';
 import { FLAG_INFO, type ComputedFill } from '../lib/fuel';
@@ -37,7 +37,8 @@ export function Log({ onAdd, onEdit }: { onAdd: () => void; onEdit: (f: Computed
           onChange={setYear}
           options={[{ value: 'all', label: 'All' }, ...years.map((y) => ({ value: y, label: String(y) }))]}
         />
-        <div className="row">
+        <div className="row wrap">
+          <ConsUnitToggle />
           <button className="btn sm" onClick={() => setImporting(true)}><FileUp size={15} /> Import</button>
           <button className="btn sm" onClick={exportCsv} disabled={!a.fills.length}><Download size={15} /> CSV</button>
           <button className="btn sm primary" onClick={onAdd}><Plus size={15} /> Fill-up</button>

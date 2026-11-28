@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react';
-import { useToasts } from '../lib/store';
+import { actions, useStore, useToasts } from '../lib/store';
 
 export function Card({ children, className = '', ...rest }: { children: ReactNode; className?: string } & React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -42,13 +42,15 @@ export function Segmented<T extends string | number>({
   value,
   options,
   onChange,
+  small,
 }: {
   value: T;
   options: { value: T; label: ReactNode }[];
   onChange: (v: T) => void;
+  small?: boolean;
 }) {
   return (
-    <div className="seg" role="tablist">
+    <div className={small ? 'seg sm' : 'seg'} role="tablist">
       {options.map((o) => (
         <button key={String(o.value)} className={o.value === value ? 'on' : ''} onClick={() => onChange(o.value)} role="tab" aria-selected={o.value === value}>
           {o.label}
@@ -214,5 +216,18 @@ export function Toasts() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** One-click switch between L/100km and km/L; saved in settings and used everywhere. */
+export function ConsUnitToggle() {
+  const unit = useStore((s) => s.settings.consumptionUnit);
+  return (
+    <Segmented
+      small
+      value={unit}
+      onChange={(v) => actions.updateSettings({ consumptionUnit: v })}
+      options={[{ value: 'l100', label: 'L/100km' }, { value: 'kml', label: 'km/L' }]}
+    />
   );
 }

@@ -37,9 +37,34 @@ function fill(date: string, km: number, liters: number, opts: Partial<FillUp> = 
 describe('analyzeFuel', () => {
   it('computes full-to-full consumption', () => {
     const a = analyzeFuel(car, [fill('2025-01-01', 500, 35), fill('2025-01-10', 600, 42)]);
-    expect(a.segments).toHaveLength(2);
-    expect(a.avgRate).toBeCloseTo((77 / 1100) * 100, 5);
+    // first fill is only a baseline: the level before it is unknown
+    expect(a.fills[0].flags).toContain('baseline');
+    expect(a.segments).toHaveLength(1);
+    expect(a.avgRate).toBeCloseTo((42 / 600) * 100, 5);
     expect(a.currentOdometer).toBe(11100);
+  });
+
+  it('does not measure a partial first fill against an unknown starting level', () => {
+    const a = analyzeFuel(car, [
+      fill('2025-01-01', 400, 15, { fullTank: false }), // started logging mid-tank
+      fill('2025-01-05', 300, 20), // first full fill = baseline
+      fill('2025-01-10', 500, 35),
+    ]);
+    expect(a.segments).toHaveLength(1);
+    expect(a.avgRate).toBeCloseTo(7, 5);
+  });
+
+  it('ignores fuel left in the tank: liters at a full fill = fuel burned since the last full fill', () => {
+    // true rate 5 L/100 on a 50 L tank; arrive with very different leftovers each time
+    const a = analyzeFuel(car, [
+      fill('2025-01-01', 0, 30), // baseline
+      fill('2025-01-08', 800, 40), // 40 L burned over 800 km, 10 L were still in the tank
+      fill('2025-01-10', 100, 5), // top-up after 100 km, 45 L still in the tank
+      fill('2025-01-20', 600, 30, { fullTank: false }),
+      fill('2025-01-25', 200, 10), // closes a 800 km / 40 L segment through the partial
+    ]);
+    expect(a.segments.map((s) => s.rate)).toEqual([5, 5, 5]);
+    expect(a.avgRate).toBeCloseTo(5, 9);
   });
 
   it('merges partial fills into the next full fill', () => {
@@ -65,13 +90,14 @@ describe('analyzeFuel', () => {
 
   it('breaks the chain on a missed log and re-anchors on next full', () => {
     const a = analyzeFuel(car, [
+      fill('2024-12-20', 0, 30), // baseline
       fill('2025-01-01', 500, 35),
       fill('2025-01-10', 900, 45, { missedPrevious: true }),
       fill('2025-01-20', 500, 36),
     ]);
     expect(a.segments).toHaveLength(2);
-    expect(a.fills[1].flags).toContain('baseline');
-    expect(a.fills[1].segmentId).toBeNull();
+    expect(a.fills[2].flags).toContain('baseline');
+    expect(a.fills[2].segmentId).toBeNull();
     expect(a.segments[1].km).toBe(500);
   });
 
@@ -89,11 +115,12 @@ describe('analyzeFuel', () => {
 
   it('detects probably-missed fills using tank capacity', () => {
     const a = analyzeFuel(car, [
+      fill('2024-12-20', 0, 30), // baseline
       fill('2025-01-01', 500, 35),
       fill('2025-01-10', 500, 35),
       fill('2025-01-30', 1400, 40), // 1400km needs ~98L, tank is 50L
     ]);
-    expect(a.fills[2].flags).toContain('possibleMissedFill');
+    expect(a.fills[3].flags).toContain('possibleMissedFill');
   });
 
   it('uses tank capacity to know the level before a full fill', () => {

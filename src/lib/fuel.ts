@@ -158,7 +158,9 @@ export function analyzeFuel(car: Car, rawFills: FillUp[]): FuelAnalysis {
 
   // ---- pass 2: full-to-full segments
   const segments: Segment[] = [];
-  let chainValid = true; // assume the tank was full at the (unlogged) refuel before the first entry
+  // The tank level before the first logged fill is unknown, so the first fill is only a baseline
+  // (strict full-to-full): measuring it would assume the tank was full at an unlogged refuel.
+  let chainValid = false;
   let pending: ComputedFill[] = [];
   for (const f of fills) {
     if (f.missedPrevious) {
@@ -168,7 +170,7 @@ export function analyzeFuel(car: Car, rawFills: FillUp[]): FuelAnalysis {
     }
     if (f.km <= 0) f.flags.push('zeroKm');
     if (!chainValid) {
-      f.flags.push('baseline');
+      if (!f.flags.includes('baseline')) f.flags.push('baseline');
       if (f.fullTank) {
         chainValid = true;
         pending = [];

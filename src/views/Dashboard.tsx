@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Activity, CalendarDays, Fuel, Gauge, MapPin, Plus, Receipt, Route, Wrench } from 'lucide-react';
-import { Callout, Card, Delta, Empty, Ring, Stat } from '../components/ui';
+import { Callout, Card, ConsUnitToggle, Delta, Empty, Ring, Stat } from '../components/ui';
 import { Spark, Trend } from '../components/Charts';
 import { useAnalysis, useSettings } from '../lib/hooks';
 import { cons, consHigherIsBetter, consUnit, consValue, fmtDate, money, num } from '../lib/format';
@@ -23,7 +23,9 @@ function CarHero({ car, a, go }: { car: Car; a: FuelAnalysis | null; go: (v: Vie
   const lifetimeKm = car.acquiredOdometer != null && a ? a.currentOdometer - car.acquiredOdometer : null;
   const untracked = car.acquiredOdometer != null ? car.initialOdometer - car.acquiredOdometer : null;
   const years = car.acquiredDate ? daysBetween(car.acquiredDate, now) / 365.25 : null;
-  const vsOfficial = car.officialRate && a?.avgRate ? ((a.avgRate - car.officialRate) / car.officialRate) * 100 : null;
+  const realV = consValue(a?.avgRate ?? null, s);
+  const offV = consValue(car.officialRate ?? null, s);
+  const vsOfficial = realV != null && offV ? ((realV - offV) / offV) * 100 : null;
   const lic = car.registry?.licenseValidUntil;
   const licDays = lic ? daysBetween(now, lic) : null;
   return (
@@ -38,9 +40,9 @@ function CarHero({ car, a, go }: { car: Car; a: FuelAnalysis | null; go: (v: Vie
           </div>
           <div className="kv" style={{ marginTop: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
             <div>
-              <div className="k">Real vs official</div>
+              <div className="k">Real vs official · {consUnit(s)}</div>
               <div className="v" style={{ fontSize: 18 }}>{cons(a?.avgRate ?? null, s)} <span className="faint xs">/ {cons(car.officialRate ?? null, s)}</span></div>
-              <div className="s">{vsOfficial != null ? <Delta value={vsOfficial} goodWhenUp={false} /> : car.officialRate ? 'needs 2 full fills' : 'official unknown'}</div>
+              <div className="s">{vsOfficial != null ? <Delta value={vsOfficial} goodWhenUp={consHigherIsBetter(s)} /> : car.officialRate ? 'needs 2 full fills' : 'official unknown'}</div>
             </div>
             <div>
               <div className="k">{lifetimeKm != null ? 'Driven since you got it' : 'Logged distance'}</div>
@@ -119,9 +121,13 @@ export function Dashboard({ onAdd, go }: { onAdd: () => void; go: (v: View) => v
 
   const segTrend = a.validSegments.slice(-24).map((sg) => ({ label: fmtDate(sg.endDate, { day: 'numeric', month: 'short' }), value: consValue(sg.rate, s) }));
   const last12 = monthly.slice(-12);
+  const months12 = Math.max(1, last12.length);
+  const sum12 = (k: 'cost' | 'km') => last12.reduce((x, b) => x + b[k], 0);
   const spark = (m: 'cost' | 'km' | 'stops') => last12.map((b) => ({ label: b.label, value: metricValue(b, m) }));
 
-  const recentDelta = a.recentRate && a.avgRate ? ((a.recentRate - a.avgRate) / a.avgRate) * 100 : null;
+  const recentV = consValue(a.recentRate, s);
+  const avgV = consValue(a.avgRate, s);
+  const recentDelta = recentV != null && avgV ? ((recentV - avgV) / avgV) * 100 : null;
   const levelPct = a.estimatedLevel / car.tankLiters;
   const lastFill = a.fills[a.fills.length - 1];
   const svc = car.maintenance[0];
@@ -158,7 +164,10 @@ export function Dashboard({ onAdd, go }: { onAdd: () => void; go: (v: View) => v
         <Card className="glow fade-in">
           <div className="spread" style={{ alignItems: 'flex-start' }}>
             <div>
-              <div className="stat-label"><Activity size={14} /> Real consumption</div>
+              <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+                <div className="stat-label"><Activity size={14} /> Real consumption</div>
+                <ConsUnitToggle />
+              </div>
               <div className="row" style={{ alignItems: 'baseline', marginTop: 14, gap: 10 }}>
                 <span className="hero-num grad-text">{cons(a.avgRate, s)}</span>
                 <span className="muted" style={{ fontWeight: 600 }}>{consUnit(s)}</span>
@@ -169,7 +178,7 @@ export function Dashboard({ onAdd, go }: { onAdd: () => void; go: (v: View) => v
                 ) : (
                   <>
                     <span>Last 3 intervals {cons(a.recentRate, s)}</span>
-                    <Delta value={recentDelta} goodWhenUp={consHigherIsBetter(s) ? true : false} />
+                    <Delta value={recentDelta} goodWhenUp={consHigherIsBetter(s)} />
                   </>
                 )}
               </div>
@@ -238,13 +247,15 @@ export function Dashboard({ onAdd, go }: { onAdd: () => void; go: (v: View) => v
 
       <div className="grid g-3">
         <Card className="fade-in">
-          <div className="stat-label"><Receipt size={14} /> Monthly spend · 12 mo</div>
-          <div className="stat-value">{money(last12.reduce((x, b) => x + b.cost, 0), s)}</div>
+          <div className="stat-label"><Receipt size={14} /> Avg monthly fuel spend</div>
+          <div className="stat-value">{money(sum12('cost') / months12, s)}</div>
+          <div className="stat-sub">{money(sum12('cost'), s)} over the last {months12} month{months12 > 1 ? 's' : ''}</div>
           <Spark id="sp1" data={spark('cost')} />
         </Card>
         <Card className="fade-in">
-          <div className="stat-label"><Route size={14} /> Monthly km · 12 mo</div>
-          <div className="stat-value">{num(last12.reduce((x, b) => x + b.km, 0))}<span className="unit">km</span></div>
+          <div className="stat-label"><Route size={14} /> Avg monthly km</div>
+          <div className="stat-value">{num(sum12('km') / months12)}<span className="unit">km</span></div>
+          <div className="stat-sub">{num(sum12('km'))} km over the last {months12} month{months12 > 1 ? 's' : ''}</div>
           <Spark id="sp2" data={spark('km')} color="var(--chart-line)" />
         </Card>
         <Card className="fade-in" style={{ cursor: 'pointer' }} onClick={() => go('maintenance')}>

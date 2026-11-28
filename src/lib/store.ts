@@ -290,6 +290,8 @@ function checkMaintenance(carId: string) {
 
 // ---------------- Google Sheets sync
 const syncing = new Set<string>();
+/** cars that got new changes while a push was running — pushed again right after */
+const rerun = new Set<string>();
 const syncListeners = new Set<() => void>();
 export function useSyncing(carId: string | null) {
   return useSyncExternalStore(
@@ -322,7 +324,12 @@ const supportsExpenses = (car: Car) => (car.sheet?.version ?? 0) >= SCRIPT_VERSI
 /** Push locally pending fills, expenses and deletions to the sheet. */
 export async function pushPending(carId: string) {
   const car = state.cars.find((c) => c.id === carId);
-  if (!car?.sheet?.url || syncing.has(carId)) return;
+  if (!car?.sheet?.url) return;
+  if (syncing.has(carId)) {
+    rerun.add(carId);
+    return;
+  }
+  rerun.delete(carId);
   const cfg = car.sheet;
   setSyncing(carId, true);
   try {
@@ -340,12 +347,13 @@ export async function pushPending(carId: string) {
       delsEx = state.pendingExpenseDeletes[carId] ?? [];
       if (delsEx.length) await sheets.removeExpenses(cfg, delsEx);
     }
-    const ids = new Set(pending.map((f) => f.id));
-    const idsEx = new Set(pendingEx.map((f) => f.id));
+    // only mark the exact versions we uploaded; anything edited meanwhile stays pending
+    const sent = new Map(pending.map((f) => [f.id, f.updatedAt]));
+    const sentEx = new Map(pendingEx.map((f) => [f.id, f.updatedAt]));
     set((s) => ({
       ...s,
-      fills: s.fills.map((f) => (ids.has(f.id) ? { ...f, sync: 'synced' } : f)),
-      expenses: s.expenses.map((f) => (idsEx.has(f.id) ? { ...f, sync: 'synced' } : f)),
+      fills: s.fills.map((f) => (sent.get(f.id) === f.updatedAt ? { ...f, sync: 'synced' } : f)),
+      expenses: s.expenses.map((f) => (sentEx.get(f.id) === f.updatedAt ? { ...f, sync: 'synced' } : f)),
       pendingDeletes: { ...s.pendingDeletes, [carId]: (s.pendingDeletes[carId] ?? []).filter((d) => !dels.includes(d)) },
       pendingExpenseDeletes: {
         ...s.pendingExpenseDeletes,
@@ -363,6 +371,7 @@ export async function pushPending(carId: string) {
     throw e;
   } finally {
     setSyncing(carId, false);
+    if (rerun.has(carId)) pushPending(carId).catch(() => {});
   }
 }
 

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { BodyType, Car } from '../lib/types';
 import { findSpec, logoUrl } from '../lib/carDb';
+import { useStockPhoto } from '../lib/carPhoto';
+import { useCutout } from '../lib/cutout';
 
 type P = [number, number];
 
@@ -96,21 +98,35 @@ export function BrandLogo({ vendor, size = 22 }: { vendor: string; size?: number
   );
 }
 
-/** Hero visual: user photo if present, otherwise silhouette in the car's color. */
+/**
+ * Hero visual: your own photo or a real stock photo of the model, with the background removed
+ * (transparent PNG). While the cutout is being made — or offline — the silhouette is shown;
+ * if background removal fails, the plain photo is used.
+ */
 export function CarVisual({ car, height = 150, logo = true }: { car: Car; height?: number; logo?: boolean }) {
+  const stock = useStockPhoto(car.photo ? undefined : car.vendor, car.model, car.year);
+  const src = car.photo ?? stock?.url ?? null;
+  const cut = useCutout(src);
   return (
     <div className="car-visual" style={{ height }}>
-      {car.photo ? (
-        <img className="car-photo" src={car.photo} alt={`${car.vendor} ${car.model}`} />
+      {cut.url ? (
+        <img className="car-cutout fade-in" src={cut.url} alt={`${car.vendor} ${car.model}`} />
+      ) : src && !cut.working ? (
+        <img className="car-photo" src={src} alt={`${car.vendor} ${car.model}`} />
       ) : (
-        <div className="car-sil">
+        <div className={`car-sil ${cut.working ? 'working' : ''}`} title={cut.working ? 'Preparing car image…' : undefined}>
           <CarSilhouette body={bodyOf(car)} color={car.color} width="100%" />
         </div>
       )}
       {logo && (
         <div className="car-visual-logo">
-          <BrandLogo vendor={car.vendor} />
+          <BrandLogo vendor={car.vendor} size={18} />
         </div>
+      )}
+      {!car.photo && stock && (cut.url || !cut.working) && (
+        <a className="car-photo-credit" href={stock.page} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+          Photo: Wikimedia Commons
+        </a>
       )}
     </div>
   );

@@ -39,7 +39,7 @@ describe('analytics', () => {
     expect(s.median).toBe(1);
     expect(s.avg).toBeCloseTo(0.75);
     const c = summarize(monthly, 'consumption');
-    expect(c.total).toBeCloseTo((111 / 1600) * 100, 6);
+    expect(c.total).toBeCloseTo((91 / 1300) * 100, 6); // first fill is a baseline
   });
 
   it('filters by year/month and groups by year', () => {

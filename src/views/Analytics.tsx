@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BarChart3, CalendarClock, Coins, Droplet, Flame, Fuel, Gauge, MapPin, Route, Snowflake, Sun, TrendingUp } from 'lucide-react';
-import { Card, Delta, Empty, Segmented } from '../components/ui';
+import { Card, ConsUnitToggle, Delta, Empty, Segmented } from '../components/ui';
 import { PeriodBars, Trend } from '../components/Charts';
 import { useAnalysis, useSettings } from '../lib/hooks';
 import { cons, consHigherIsBetter, consUnit, consValue, fmtDate, money, num } from '../lib/format';
@@ -168,7 +168,10 @@ export function Analytics() {
       <Card className="fade-in">
         <div className="card-head" style={{ flexWrap: 'wrap' }}>
           <div>
-            <div className="h2">{META[metric].label} {metric === 'consumption' ? `(${consUnit(s)})` : ''}</div>
+            <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
+              <div className="h2">{META[metric].label} {metric === 'consumption' ? `(${consUnit(s)})` : ''}</div>
+              {metric === 'consumption' && <ConsUnitToggle />}
+            </div>
             <div className="small faint" style={{ marginTop: 4 }}>{periodText}</div>
           </div>
           <div className="legend">

@@ -2,10 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { Camera, Check, Loader2, Search, Sparkles, X } from 'lucide-react';
 import { Callout, Field, Modal, Segmented } from './ui';
 import { CarSilhouette, compressPhoto } from './CarVisual';
+import { useStockPhoto } from '../lib/carPhoto';
 import { CAR_COLORS, CAR_DB, VENDORS, findSpec, variantsFor } from '../lib/carDb';
 import { formatPlate, lookupPlate, onRoadDate, type PlateResult } from '../lib/registry';
 import { actions, toast, today, uid } from '../lib/store';
-import { fmtDate, num } from '../lib/format';
+import { cons, consUnit, fmtDate, num } from '../lib/format';
+import { useSettings } from '../lib/hooks';
 import type { BodyType, Car, FuelType, Ownership, RegistryInfo } from '../lib/types';
 
 const BODIES: { value: BodyType; label: string }[] = [
@@ -28,6 +30,7 @@ function colorFromHe(he?: string): string | undefined {
 }
 
 export function CarForm({ car, onClose }: { car?: Car; onClose: () => void }) {
+  const settings = useSettings();
   const [plate, setPlate] = useState(car?.plate ? formatPlate(car.plate) : '');
   const [looking, setLooking] = useState(false);
   const [lookErr, setLookErr] = useState<string | null>(null);
@@ -51,6 +54,8 @@ export function CarForm({ car, onClose }: { car?: Car; onClose: () => void }) {
   const [odo, setOdo] = useState(String(car?.initialOdometer ?? ''));
   const [color, setColor] = useState(car?.color ?? CAR_COLORS[0]);
   const [photo, setPhoto] = useState<string | undefined>(car?.photo);
+  const stock = useStockPhoto(vendor, model, Number(year) || 0);
+  const foundStock = useStockPhoto(found?.vendor, found?.model, found?.year);
   const [interval, setIntervalKm] = useState(String(car?.maintenance[0]?.intervalKm ?? 15000));
   const [lastService, setLastService] = useState(String(car?.maintenance[0]?.lastResetOdometer ?? ''));
   const fileRef = useRef<HTMLInputElement>(null);
@@ -208,7 +213,11 @@ export function CarForm({ car, onClose }: { car?: Car; onClose: () => void }) {
         {found && (
           <div className="found fade-in">
             <div style={{ width: 150, flex: 'none' }}>
-              <CarSilhouette body={found.bodyType ?? 'hatchback'} color={color} width="100%" />
+              {foundStock ? (
+                <img src={foundStock.url} alt="" style={{ width: '100%', height: 92, objectFit: 'cover', borderRadius: 12, display: 'block' }} />
+              ) : (
+                <CarSilhouette body={found.bodyType ?? 'hatchback'} color={color} width="100%" />
+              )}
             </div>
             <div style={{ minWidth: 0 }}>
               <div className="h2">{found.vendor} {found.model} {found.trim ?? ''} · {found.year}</div>
@@ -217,7 +226,7 @@ export function CarForm({ car, onClose }: { car?: Car; onClose: () => void }) {
                 {found.registry.hp && <span className="badge neutral">{found.registry.hp} hp</span>}
                 <span className="badge neutral">{found.fuelType}</span>
                 {found.registry.color && <span className="badge neutral">{found.registry.color}</span>}
-                {found.officialRate && <span className="badge info">WLTP {found.officialRate} L/100km</span>}
+                {found.officialRate && <span className="badge info">WLTP {cons(found.officialRate, settings)} {consUnit(settings)}</span>}
                 {found.tankLiters && <span className="badge ok">Tank {found.tankLiters} L</span>}
                 {found.registry.licenseValidUntil && <span className="badge warn">License until {fmtDate(found.registry.licenseValidUntil)}</span>}
               </div>
@@ -250,7 +259,7 @@ export function CarForm({ car, onClose }: { car?: Car; onClose: () => void }) {
             {variants.map((v) => (
               <button key={v.name} className={`variant ${variant === v.name ? 'on' : ''}`} onClick={() => applyVariant(v.name)}>
                 <b>{v.name}</b>
-                <span>{v.tank} L tank · {v.fuel}{v.official ? ` · ${v.official} L/100` : ''}</span>
+                <span>{v.tank} L tank · {v.fuel}{v.official ? ` · ${cons(v.official, settings)} ${consUnit(settings)}` : ''}</span>
               </button>
             ))}
           </div>
@@ -348,8 +357,8 @@ export function CarForm({ car, onClose }: { car?: Car; onClose: () => void }) {
       <div className="section-title">Look</div>
       <div className="row wrap" style={{ gap: 16, alignItems: 'center' }}>
         <div className="photo-pick" onClick={() => fileRef.current?.click()}>
-          {photo ? <img src={photo} alt="" /> : <CarSilhouette body={body || spec?.body || 'hatchback'} color={color} width="100%" />}
-          <span className="photo-pick-btn"><Camera size={14} /> {photo ? 'Change photo' : 'Add photo'}</span>
+          {photo || stock ? <img src={photo ?? stock!.url} alt="" /> : <CarSilhouette body={body || spec?.body || 'hatchback'} color={color} width="100%" />}
+          <span className="photo-pick-btn"><Camera size={14} /> {photo ? 'Change photo' : 'Use my own photo'}</span>
         </div>
         {photo && (
           <button className="btn ghost sm" onClick={() => setPhoto(undefined)}><X size={14} /> Remove photo</button>
