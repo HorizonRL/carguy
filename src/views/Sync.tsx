@@ -90,6 +90,16 @@ export function Sync() {
             </div>
           </div>
           {car.sheet!.lastError && <div style={{ marginTop: 14 }}><Callout tone="bad">{car.sheet!.lastError}</Callout></div>}
+          {car.sheet!.token ? (
+            <div style={{ marginTop: 14 }}><Callout tone="ok">Locked — the connector only accepts this CarGuy (secret token, never shown).</Callout></div>
+          ) : (car.sheet!.version ?? 0) > 0 && (car.sheet!.version ?? 0) < 4 ? (
+            <div style={{ marginTop: 14 }}>
+              <Callout tone="warn">
+                Anyone who learns your script URL could read or change this sheet. Paste the new connector (step 3 below) and use{' '}
+                <span className="kbd">Manage deployments</span> › ✏️ › <b>New version</b> — CarGuy then locks it automatically.
+              </Callout>
+            </div>
+          ) : null}
           {(car.sheet!.version ?? 0) > 0 && (car.sheet!.version ?? 0) < 3 && (
             <div style={{ marginTop: 14 }}>
               <Callout tone="warn">
@@ -127,7 +137,7 @@ export function Sync() {
                 <input className="input" list="tabs" value={tab} onChange={(e) => setTab(e.target.value)} />
                 <datalist id="tabs">{ping?.tabs?.map((t) => <option key={t} value={t} />)}</datalist>
               </Field>
-              <Field label="Token (optional)" hint="Same as the TOKEN script property">
+              <Field label="Token (optional)" hint="Leave empty — CarGuy pairs automatically (v4 connector)">
                 <input className="input" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="••••••" autoComplete="off" />
               </Field>
             </div>
@@ -184,10 +194,10 @@ export function Sync() {
               <button className="btn sm" style={{ marginTop: 10 }} onClick={copy}><ClipboardCopy size={14} /> Copy full script</button>
             </div>
             <div className="step">
-              <h4>Optional: protect it with a token</h4>
+              <h4>Protection is automatic</h4>
               <p>
-                <span className="kbd">Project Settings ⚙</span> › <span className="kbd">Script properties</span> › add <span className="kbd">TOKEN</span> with any
-                secret value. Enter the same value in the Token field here.
+                When CarGuy first connects, the script creates a random secret and shares it only with this CarGuy — from then on
+                nobody else can read or change your sheet, even with the URL. Leave the Token field empty.
               </p>
             </div>
             <div className="step">

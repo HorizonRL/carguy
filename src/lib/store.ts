@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { AppState, Car, Expense, FillUp, MaintenanceItem, Settings } from './types';
-import { expenseFromRow, expenseToRow, fromRow, sheets, toRow, SCRIPT_VERSION } from './sheets';
+import { expenseFromRow, expenseToRow, fromRow, sheets, toRow, EXPENSES_VERSION, PAIRING_VERSION } from './sheets';
 import { analyzeFuel } from './fuel';
 import { maintenanceStatus } from './maintenance';
 
@@ -319,7 +319,7 @@ function autoSync(carId: string) {
   if (car?.sheet?.url && car.sheet.autoSync) pushPending(carId).catch(() => {});
 }
 
-const supportsExpenses = (car: Car) => (car.sheet?.version ?? 0) >= SCRIPT_VERSION;
+const supportsExpenses = (car: Car) => (car.sheet?.version ?? 0) >= EXPENSES_VERSION;
 
 /** Push locally pending fills, expenses and deletions to the sheet. */
 export async function pushPending(carId: string) {
@@ -399,8 +399,24 @@ export async function fullSync(carId: string) {
   try {
     const p = await sheets.ping(car.sheet);
     if (p.version !== car.sheet.version) patchSheet(carId, { version: p.version, spreadsheetName: p.spreadsheet });
-  } catch {
-    /* reported by push/list below */
+    // lock the connector to this CarGuy: the script generates the token, nobody types it
+    if (!car.sheet.token && (p.version ?? 0) >= PAIRING_VERSION) {
+      try {
+        const r = await sheets.pair(car.sheet);
+        if (r.token) {
+          patchSheet(carId, { token: r.token });
+          toast('Sheet connector locked to your CarGuy');
+        }
+      } catch {
+        // locked to a CarGuy on another device/site: its key arrives with your Google backup
+        const msg = 'This sheet is locked to your CarGuy on another device. Sign in with Google here to bring its key over.';
+        patchSheet(carId, { lastError: msg });
+        throw new Error(msg);
+      }
+    }
+  } catch (e: any) {
+    if (String(e?.message).startsWith('This sheet is locked')) throw e;
+    /* other errors are reported by push/list below */
   }
   await pushPending(carId);
   car = state.cars.find((c) => c.id === carId)!;

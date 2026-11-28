@@ -36,7 +36,11 @@ export interface PingResult {
   error?: string;
 }
 
-export const SCRIPT_VERSION = 3;
+export const SCRIPT_VERSION = 4;
+/** first connector version that syncs expenses */
+export const EXPENSES_VERSION = 3;
+/** first connector version that can pair (auto-generate a token) */
+export const PAIRING_VERSION = 4;
 export type Kind = 'fills' | 'expenses';
 
 export function expensesTab(cfg: Pick<SheetConfig, 'tab'>) {
@@ -53,19 +57,14 @@ async function call<T>(cfg: Pick<SheetConfig, 'url' | 'token'>, body: Record<str
   validateUrl(cfg.url);
   let res: Response;
   try {
-    if (body.action === 'ping' || body.action === 'list') {
-      const qs = new URLSearchParams();
-      Object.entries({ ...body, token: cfg.token ?? '' }).forEach(([k, v]) => qs.set(k, String(v ?? '')));
-      res = await fetch(`${cfg.url.trim()}?${qs}`, { method: 'GET', redirect: 'follow' });
-    } else {
-      // text/plain keeps this a "simple" CORS request (no preflight, which Apps Script can't answer)
-      res = await fetch(cfg.url.trim(), {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ ...body, token: cfg.token ?? '' }),
-      });
-    }
+    // Always POST so the token travels in the body, never in a URL.
+    // text/plain keeps this a "simple" CORS request (no preflight, which Apps Script can't answer).
+    res = await fetch(cfg.url.trim(), {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...body, token: cfg.token ?? '' }),
+    });
   } catch {
     throw new Error(
       'Could not reach the script. Check the deployment is a Web app with access “Anyone” and that the URL ends with /exec.',
@@ -88,6 +87,9 @@ async function call<T>(cfg: Pick<SheetConfig, 'url' | 'token'>, body: Record<str
 
 export const sheets = {
   ping: (cfg: Pick<SheetConfig, 'url' | 'token'>) => call<PingResult>(cfg, { action: 'ping' }),
+  /** v4+: get a freshly generated token on first contact; 'already' when ours is accepted */
+  pair: (cfg: Pick<SheetConfig, 'url' | 'token'>) =>
+    call<{ paired: 'new' | 'already'; token?: string }>(cfg, { action: 'pair' }),
   list: async (cfg: SheetConfig) => (await call<{ rows: SheetRow[] }>(cfg, { action: 'list', tab: cfg.tab })).rows,
   upsert: (cfg: SheetConfig, rows: SheetRow[]) => call<{ written: number }>(cfg, { action: 'upsert', tab: cfg.tab, rows }),
   remove: (cfg: SheetConfig, ids: string[]) => call<{ deleted: number }>(cfg, { action: 'delete', tab: cfg.tab, ids }),

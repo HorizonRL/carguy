@@ -1,5 +1,5 @@
 /**
- * CarGuy ⇄ Google Sheets connector  (v3)
+ * CarGuy ⇄ Google Sheets connector  (v4)
  *
  * Paste this whole file into  Extensions → Apps Script  of your spreadsheet,
  * then  Deploy → New deployment → Web app
@@ -10,15 +10,18 @@
  * Updating from an older version: paste the new code, save, then
  * Deploy → Manage deployments → ✏️ edit → Version: New version → Deploy  (the URL stays the same).
  *
- * Optional protection: Project Settings → Script properties → add  TOKEN = <any secret>
- * and enter the same token in CarGuy. Requests without it are rejected.
+ * Protection (automatic since v4): the first CarGuy that connects "pairs" with this script —
+ * the script generates a random secret, stores it as the TOKEN script property and hands it to
+ * that CarGuy once. From then on every request without that token is rejected, and further
+ * pairing attempts are refused. To re-pair (e.g. after a reset), delete the TOKEN property in
+ * Project Settings → Script properties. You can also set TOKEN yourself and enter it in CarGuy.
  *
  * Works with an empty tab (headers are created) or with an existing tab that
  * already holds data — columns are matched by header name (see aliases), missing
  * columns are appended, and rows without an ID get one.
  */
 
-var VERSION = 3;
+var VERSION = 4;
 
 var SCHEMAS = {
   fills: {
@@ -67,6 +70,7 @@ function doPost(e) {
 
 function handle_(p) {
   try {
+    if (p.action === 'pair') return withLock_(function () { return pair_(p); });
     var expected = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (expected && String(p.token || '') !== expected) return json_({ ok: false, error: 'Invalid token' });
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -88,6 +92,20 @@ function handle_(p) {
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message ? err.message : err) });
   }
+}
+
+/** Trust-on-first-use pairing: hand out a fresh random token once, then lock. */
+function pair_(p) {
+  var props = PropertiesService.getScriptProperties();
+  var expected = props.getProperty('TOKEN');
+  if (!expected) {
+    var seed = Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid() + new Date().getTime();
+    var token = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, seed)).replace(/=+$/, '');
+    props.setProperty('TOKEN', token);
+    return json_({ ok: true, paired: 'new', token: token });
+  }
+  if (String(p.token || '') === expected) return json_({ ok: true, paired: 'already' });
+  return json_({ ok: false, error: 'This connector is already locked to another CarGuy. To re-pair, delete the TOKEN script property.' });
 }
 
 function json_(o) {
