@@ -1,7 +1,8 @@
 /**
  * Turn a car photo into a transparent PNG (background removed, trimmed to the car).
- * Runs fully in the browser with @imgly/background-removal (ONNX model, downloaded once from
- * img.ly's CDN and cached by the browser). Results are cached in IndexedDB per source image,
+ * Runs fully in the browser with @imgly/background-removal. In production the ONNX model and
+ * runtime are served by this site itself (public/imgly/, fetched + hash-verified at build time by
+ * scripts/fetch-imgly.mjs); in dev they come from img.ly's CDN. Results are cached in IndexedDB per source image,
  * so each photo is processed only once per device.
  */
 import { useEffect, useState } from 'react';
@@ -90,7 +91,11 @@ export function getCutout(src: string): Promise<Blob | null> {
         if (hit) return hit;
         const { removeBackground } = await import('@imgly/background-removal');
         const input = src.startsWith('data:') ? src : await (await fetch(src)).blob();
-        const raw = await removeBackground(input, { model: 'isnet_fp16', output: { format: 'image/png' } });
+        const raw = await removeBackground(input, {
+          model: 'isnet_fp16',
+          output: { format: 'image/png' },
+          ...(import.meta.env.PROD ? { publicPath: new URL('imgly/', document.baseURI).href } : {}),
+        });
         const png = await trim(raw);
         await cachePut(key, png);
         return png;
