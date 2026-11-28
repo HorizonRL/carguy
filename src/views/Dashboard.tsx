@@ -229,7 +229,7 @@ export function Dashboard({ onAdd, go }: { onAdd: () => void; go: (v: View) => v
           label="Driven this month"
           value={num(cur?.km ?? 0)}
           unit="km"
-          sub={<><Delta value={pct(cur?.km, prev?.km)} goodWhenUp /> <span>vs {num(prev?.km ?? 0)} km</span></>}
+          sub={<><Delta value={pct(cur?.km, prev?.km)} goodWhenUp={null} /> <span>vs {num(prev?.km ?? 0)} km</span></>}
         />
         <Stat
           icon={<MapPin size={14} />}
@@ -289,20 +289,24 @@ export function Dashboard({ onAdd, go }: { onAdd: () => void; go: (v: View) => v
         </div>
         <div className="list">
           {a.fills.slice(-5).reverse().map((f) => (
-            <div key={f.id} className="list-row" style={{ gridTemplateColumns: '1fr auto auto' }}>
-              <div className="row">
-                <div className="car-avatar" style={{ background: 'var(--surface-2)', color: 'var(--ink)', width: 40, height: 40 }}>
+            <div key={f.id} className="list-row" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 12 }}>
+              <div className="row" style={{ minWidth: 0 }}>
+                <div className="car-avatar" style={{ background: 'var(--surface-2)', color: 'var(--ink)', width: 40, height: 40, flex: 'none' }}>
                   <Fuel size={17} />
                 </div>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>{fmtDate(f.date)}</div>
-                  <div className="xs faint">{num(f.km)} km · {num(f.liters, 1)} L{f.station ? ` · ${f.station}` : ''}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap' }}>{fmtDate(f.date)}</div>
+                  <div className="xs faint" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {num(f.km)} km · {num(f.liters, 1)} L{f.station ? ` · ${f.station}` : ''}
+                  </div>
                 </div>
               </div>
-              <div className="cell-num" style={{ textAlign: 'right' }}>
-                {f.rate != null ? <>{cons(f.rate, s)}<small>{consUnit(s)}</small></> : <span className="badge neutral">{f.fullTank ? FLAG_INFO[f.flags.includes('outlier') ? 'outlier' : 'baseline'].label : 'Partial'}</span>}
+              <div style={{ textAlign: 'right' }}>
+                <div className="cell-num">{money(f.totalPrice, s, 2)}</div>
+                <div className="xs faint" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  {f.rate != null ? `${cons(f.rate, s)} ${consUnit(s)}` : f.fullTank ? FLAG_INFO[f.flags.includes('outlier') ? 'outlier' : 'baseline'].label : 'Partial'}
+                </div>
               </div>
-              <div className="cell-num" style={{ minWidth: 80, textAlign: 'right' }}>{money(f.totalPrice, s, 2)}</div>
             </div>
           ))}
         </div>

@@ -196,7 +196,7 @@ export function Expenses() {
         ) : (
           <div className="list">
             <div className="list-row list-head exp-grid">
-              <div>Date</div><div>Expense</div><div className="hide-sm">Repeats</div><div>Amount</div><div />
+              <div className="hide-sm">Date</div><div>Expense</div><div className="hide-sm">Repeats</div><div style={{ textAlign: 'right' }}>Amount</div><div className="hide-sm" />
             </div>
             {list.map((e) => (
               <div key={e.id} className="list-row exp-grid" style={{ cursor: 'pointer' }} onClick={() => setEdit(e)}>
@@ -205,12 +205,18 @@ export function Expenses() {
                   <span className="cat-dot">{CATEGORY_INFO[e.category].emoji}</span>
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.title}</div>
-                    <div className="xs faint">{CATEGORY_INFO[e.category].label}{e.vendor ? ` · ${e.vendor}` : ''}{e.odometer ? ` · ${num(e.odometer)} km` : ''}</div>
+                    <div className="xs faint" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span className="sm-only">{fmtDate(e.date, { day: 'numeric', month: 'short', year: 'numeric' })} · </span>
+                      {CATEGORY_INFO[e.category].label}{e.vendor ? ` · ${e.vendor}` : ''}{e.odometer ? ` · ${num(e.odometer)} km` : ''}
+                    </div>
                   </div>
                 </div>
                 <div className="hide-sm small muted">{RECURRENCE_LABEL[e.recurrence]}{e.endDate ? ` → ${fmtDate(e.endDate, { month: 'short', year: 'numeric' })}` : ''}</div>
-                <div className="cell-num">{money(e.amount, s, 2)}</div>
-                <div />
+                <div className="cell-num" style={{ textAlign: 'right' }}>
+                  {money(e.amount, s, 2)}
+                  {e.recurrence !== 'once' && <div className="sm-only xs faint" style={{ fontWeight: 500 }}>{RECURRENCE_LABEL[e.recurrence]}</div>}
+                </div>
+                <div className="hide-sm" />
               </div>
             ))}
           </div>

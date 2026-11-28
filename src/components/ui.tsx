@@ -177,12 +177,13 @@ export function Empty({ icon, title, text, action }: { icon: ReactNode; title: R
   );
 }
 
-export function Delta({ value, goodWhenUp, suffix = '%' }: { value: number | null; goodWhenUp: boolean; suffix?: string }) {
+/** goodWhenUp: true/false colors the change green/red; null = neutral (neither direction is better) */
+export function Delta({ value, goodWhenUp, suffix = '%' }: { value: number | null; goodWhenUp: boolean | null; suffix?: string }) {
   if (value == null || !isFinite(value)) return null;
   const flat = Math.abs(value) < 0.5;
-  const good = flat ? null : value > 0 === goodWhenUp;
+  const good = flat || goodWhenUp == null ? null : value > 0 === goodWhenUp;
   return (
-    <span className={`delta ${flat ? 'flat' : good ? 'good' : 'bad'}`}>
+    <span className={`delta ${good == null ? 'flat' : good ? 'good' : 'bad'}`}>
       {value > 0 ? '▲' : value < 0 ? '▼' : '■'} {Math.abs(value).toFixed(Math.abs(value) < 10 ? 1 : 0)}
       {suffix}
     </span>

@@ -41,7 +41,7 @@ export function Log({ onAdd, onEdit }: { onAdd: () => void; onEdit: (f: Computed
           <ConsUnitToggle />
           <button className="btn sm" onClick={() => setImporting(true)}><FileUp size={15} /> Import</button>
           <button className="btn sm" onClick={exportCsv} disabled={!a.fills.length}><Download size={15} /> CSV</button>
-          <button className="btn sm primary" onClick={onAdd}><Plus size={15} /> Fill-up</button>
+          <button className="btn sm primary mobile-hide" onClick={onAdd}><Plus size={15} /> Fill-up</button>
         </div>
       </div>
 
@@ -56,9 +56,9 @@ export function Log({ onAdd, onEdit }: { onAdd: () => void; onEdit: (f: Computed
               <div className="hide-sm">Liters</div>
               <div>Paid</div>
               <div className="hide-sm hide-md">Price / L</div>
-              <div className="hide-sm">{consUnit(s)}</div>
+              <div>{consUnit(s)}</div>
               <div className="hide-sm hide-md">Status</div>
-              <div />
+              <div className="hide-sm" />
             </div>
             {rows.map((f) => (
               <div key={f.id} className="list-row log-grid" onClick={() => onEdit(f)} style={{ cursor: 'pointer' }}>
@@ -68,7 +68,10 @@ export function Log({ onAdd, onEdit }: { onAdd: () => void; onEdit: (f: Computed
                 </div>
                 <div className="cell-num">
                   {num(f.km)}<small>km</small>
-                  <div className="xs faint" style={{ fontWeight: 500 }}>odo {num(f.odometer)}</div>
+                  <div className="xs faint" style={{ fontWeight: 500 }}>
+                    <span className="sm-only">{num(f.liters, 1)} L</span>
+                    <span className="hide-sm">odo {num(f.odometer)}</span>
+                  </div>
                 </div>
                 <div className="cell-num hide-sm">
                   {num(f.liters, 2)}<small>L</small>
@@ -76,7 +79,16 @@ export function Log({ onAdd, onEdit }: { onAdd: () => void; onEdit: (f: Computed
                 </div>
                 <div className="cell-num">{money(f.totalPrice, s, 2)}</div>
                 <div className="cell-num hide-sm hide-md">{money(f.pricePerLiter, s, 3)}</div>
-                <div className="cell-num hide-sm">{f.rate != null ? cons(f.rate, s) : <span className="faint">—</span>}</div>
+                <div className="cell-num">
+                  {f.rate != null ? cons(f.rate, s) : <span className="faint">—</span>}
+                  {/* phones have no Status column: surface warnings here */}
+                  {f.flags.some((x) => FLAG_INFO[x].tone !== 'info') && (
+                    <div className="sm-only xs" style={{ color: 'var(--warn)', fontWeight: 600 }}>
+                      {FLAG_INFO[f.flags.find((x) => FLAG_INFO[x].tone !== 'info')!].label}
+                    </div>
+                  )}
+                  {!f.fullTank && <div className="sm-only xs faint" style={{ fontWeight: 500 }}>Partial</div>}
+                </div>
                 <div className="row wrap hide-sm hide-md" style={{ gap: 5 }}>
                   {f.fullTank && !f.flags.length && <span className="badge ok">Full</span>}
                   {f.flags
@@ -92,7 +104,7 @@ export function Log({ onAdd, onEdit }: { onAdd: () => void; onEdit: (f: Computed
                     </span>
                   )}
                 </div>
-                <button className="btn ghost sm icon" aria-label="Edit"><Pencil size={15} /></button>
+                <button className="btn ghost sm icon hide-sm" aria-label="Edit"><Pencil size={15} /></button>
               </div>
             ))}
           </div>

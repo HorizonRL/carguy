@@ -235,7 +235,7 @@ export function Analytics() {
       {/* insights */}
       <div>
         <div className="eyebrow" style={{ margin: '6px 4px 12px' }}>Insights {year || month ? `· ${periodText}` : ''}</div>
-        <div className="grid g-3">
+        <div className="grid g-3 insights">
           <Insight icon={<Gauge size={18} />} t="Cost per km" v={kmSel > 0 && a.avgRate ? money(fillCost / kmSel, s, 2) : '—'} sub="fuel only" />
           <Insight icon={<CalendarClock size={18} />} t="Days between fill-ups" v={avgGap ? `${num(avgGap, 1)} days` : '—'} sub={gaps.length ? `median ${num(median(gaps), 0)} days` : undefined} />
           <Insight icon={<Droplet size={18} />} t="Average fill" v={avgFill ? `${num(avgFill, 1)} L` : '—'} sub={avgFillPct ? `${num(avgFillPct * 100)}% of the ${car.tankLiters} L tank` : undefined} />
@@ -244,7 +244,11 @@ export function Analytics() {
           <Insight icon={<Coins size={18} />} t="Most expensive liter" v={priciest ? money(priciest.pricePerLiter, s, 3) : '—'} sub={priciest ? `${fmtDate(priciest.date)}${priciest.station ? ' · ' + priciest.station : ''}` : undefined} />
           <Insight icon={<Snowflake size={18} />} t="Most efficient month (seasonal)" v={bestCal ? MONTHS_LONG[bestCal.m] : '—'} sub={bestCal ? `${cons(bestCal.rate, s)} ${consUnit(s)} across all years` : undefined} />
           <Insight icon={<Sun size={18} />} t="Thirstiest month (seasonal)" v={worstCal ? MONTHS_LONG[worstCal.m] : '—'} sub={worstCal ? `${cons(worstCal.rate, s)} ${consUnit(s)} across all years` : undefined} />
-          <Insight icon={<MapPin size={18} />} t="Favorite station" v={favStation ? favStation[0] : '—'} sub={favStation ? `${favStation[1]} visits · most fills on ${dayNames[topDay]}` : fills.length ? `Most fills on ${dayNames[topDay]}` : undefined} />
+          {favStation ? (
+            <Insight icon={<MapPin size={18} />} t="Favorite station" v={favStation[0]} sub={`${favStation[1]} visits · most fills on ${dayNames[topDay]}`} />
+          ) : fills.length ? (
+            <Insight icon={<MapPin size={18} />} t="Favorite fill day" v={dayNames[topDay]} sub="log stations to see your favorite one" />
+          ) : null}
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Droplets, Trash2 } from 'lucide-react';
-import { Callout, Field, Modal, Segmented, Switch } from './ui';
+import { Callout, Field, Modal, Switch } from './ui';
 import { actions, toast, today, uid, useStore } from '../lib/store';
 import { FLAG_INFO, previewFill } from '../lib/fuel';
 import { cons, consUnit, currencySymbol, money, num } from '../lib/format';
@@ -94,24 +94,33 @@ export function FillForm({ car, fill, onClose }: { car: Car; fill?: FillUp; onCl
       }
     >
       <div className="grid g-2">
-        <Field label={<div className="spread"><span>{priceMode === 'total' ? 'Total paid' : 'Price per liter'}</span></div>}>
+        <Field
+          label={
+            <span className="row" style={{ justifyContent: 'space-between' }}>
+              {priceMode === 'total' ? 'Total paid' : 'Price per liter'}
+              <span className="seg" style={{ padding: 2 }}>
+                {(['total', 'ppl'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={priceMode === m ? 'on' : ''}
+                    style={{ padding: '2px 8px', fontSize: 11 }}
+                    onClick={() => {
+                      if (m !== priceMode && toNum(price) > 0 && L > 0)
+                        setPrice(m === 'ppl' ? (toNum(price) / L).toFixed(3) : (toNum(price) * L).toFixed(2));
+                      setPriceMode(m);
+                    }}
+                  >
+                    {m === 'total' ? 'Total' : 'Per liter'}
+                  </button>
+                ))}
+              </span>
+            </span>
+          }
+        >
           <div className="input-affix">
             <input className="input big" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" autoFocus />
             <span className="affix">{priceMode === 'total' ? sym : `${sym}/L`}</span>
-          </div>
-          <div>
-            <Segmented
-              value={priceMode}
-              onChange={(m) => {
-                if (m !== priceMode && toNum(price) > 0 && L > 0)
-                  setPrice(m === 'ppl' ? (toNum(price) / L).toFixed(3) : (toNum(price) * L).toFixed(2));
-                setPriceMode(m);
-              }}
-              options={[
-                { value: 'total', label: 'Total' },
-                { value: 'ppl', label: 'Per liter' },
-              ]}
-            />
           </div>
         </Field>
         <Field label="Liters fueled" hint={`Tank holds ${car.tankLiters} L`}>

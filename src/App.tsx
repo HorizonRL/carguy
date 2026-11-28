@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   BarChart3,
+  ChevronRight,
+  MoreHorizontal,
   ChevronsUpDown,
   Cloud,
   CloudOff,
@@ -18,7 +20,7 @@ import { useStore, actions, useSyncing } from './lib/store';
 import { useAnalysis } from './lib/hooks';
 import { maintenanceStatus } from './lib/maintenance';
 import { relTime } from './lib/format';
-import { Toasts } from './components/ui';
+import { Modal, Toasts } from './components/ui';
 import { FillForm } from './components/FillForm';
 import { CarForm } from './components/CarForm';
 import { Dashboard } from './views/Dashboard';
@@ -89,6 +91,7 @@ export default function App() {
   const [fillModal, setFillModal] = useState<FillUp | 'new' | null>(null);
   const [carMenu, setCarMenu] = useState(false);
   const [addCar, setAddCar] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const syncing = useSyncing(car?.id ?? null);
   const cloud = useStore((s) => s.cloud);
   const cloudStatus = useCloudStatus();
@@ -260,11 +263,34 @@ export default function App() {
             {n.label.split(' ')[0]}
           </button>
         ))}
-        <button className={['garage', 'sync', 'settings'].includes(view) ? 'active' : ''} onClick={() => go(view === 'settings' ? 'sync' : view === 'sync' ? 'garage' : 'settings')}>
-          <Cog size={18} />
+        <button className={NAV.some((n) => !n.mobile && n.id === view) ? 'active' : ''} onClick={() => setMoreOpen(true)}>
+          <MoreHorizontal size={18} />
           More
         </button>
       </nav>
+      {moreOpen && (
+        <Modal title="More" onClose={() => setMoreOpen(false)}>
+          <div className="more-list">
+            {NAV.filter((n) => !n.mobile).map((n) => (
+              <button
+                key={n.id}
+                className={`more-item ${view === n.id ? 'on' : ''}`}
+                onClick={() => {
+                  setMoreOpen(false);
+                  go(n.id);
+                }}
+              >
+                <span className="ic">{n.icon}</span>
+                <span className="lbl">
+                  {n.label}
+                  <span className="xs faint">{TITLES[n.id][1]}</span>
+                </span>
+                <ChevronRight size={18} className="faint" />
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       <button className="fab" onClick={() => setFillModal('new')} aria-label="Log fill-up">
         <Plus size={26} />
       </button>
