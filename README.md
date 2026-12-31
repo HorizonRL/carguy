@@ -1,6 +1,37 @@
-# CarGuy — Fuel & Care
+<div align="center">
 
-All-in-one car utility tracker as a web app: fuel consumption, cost analytics, service reminders, and Google Sheets storage for each car.
+<img src="public/icons/icon-192.png" width="88" alt="">
+
+# CarGuy
+
+**Fuel, expenses and service reminders for your car, in one web app.**
+
+![status: ready](https://img.shields.io/badge/status-ready-2ea44f) [![Build](https://github.com/HorizonRL/carguy/actions/workflows/pages.yml/badge.svg)](https://github.com/HorizonRL/carguy/actions/workflows/pages.yml) ![React: TypeScript](https://img.shields.io/badge/React-TypeScript-3178c6)
+
+[**Open the app**](https://horizonrl.github.io/carguy/)
+
+<img src="docs/media/demo.gif" width="800" alt="Registering a Toyota Yaris, loading demo data and browsing the dashboard, analytics and maintenance">
+
+</div>
+
+No account needed. Register a car, then press **Try with demo data** to see it filled in.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/dashboard.png" alt="Overview: real consumption against the official figure"><br><sub>Overview: real consumption against the official figure</sub></td>
+    <td align="center" width="50%"><img src="docs/media/analytics.png" alt="Analytics by month and year"><br><sub>Analytics by month and year</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/media/fuel-log.png" alt="Every fill-up, with the math"><br><sub>Every fill-up, with the math</sub></td>
+    <td align="center" width="50%"><img src="docs/media/expenses.png" alt="Total cost of ownership"><br><sub>Total cost of ownership</sub></td>
+  </tr>
+</table>
+
+<sub>Demo data. Car photo: [Vauxford](https://commons.wikimedia.org/wiki/File:2020_Toyota_Yaris_Design_HEV_CVT_1.5_Front.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0), background removed.</sub>
+
+## Run it
 
 ```bash
 npm install
